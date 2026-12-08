@@ -1,0 +1,2 @@
+2026-12-07 12:29:07,670 | INFO | Starting classical_l2_pca with kwargs={'rank': 5}; input_shape=(38400, 200)
+2026-12-07 12:29:43,298 | INFO | Finished in 23.567s; peak_traced_memory_mb=265.68; relative_residual_l2=9.695622e-02; video=experiments\classical_l2_pca\classical_l2_pca.mp4
