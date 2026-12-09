@@ -68,9 +68,54 @@ def test4(D: np.ndarray) -> dict:
     test_kwargs = {"tol": 1e-8, "max_iter": 1000}
     return run_test(D, "test4", test_kwargs)
 
+def test5(D: np.ndarray) -> dict:
+    """Use exact full/economic SVD instead of randomized SVD (accuracy & runtime baseline)."""
+    test_kwargs = {"use_randomized_svd": False}
+    return run_test(D, "test5", test_kwargs)
 
-TESTS = {"test1": test1, "test2": test2, "test3": test3, "test4": test4}
 
+def test6(D: np.ndarray) -> dict:
+    """Increase randomized SVD target rank (n_components=30) for complex backgrounds."""
+    test_kwargs = {"use_randomized_svd": True, "n_components": 30, "random_state": 42}
+    return run_test(D, "test6", test_kwargs)
+
+
+def test7(D: np.ndarray) -> dict:
+    """Decrease randomized SVD target rank (n_components=3) for aggressive low-rank compression."""
+    test_kwargs = {"use_randomized_svd": True, "n_components": 3, "random_state": 42}
+    return run_test(D, "test7", test_kwargs)
+
+
+def test8(D: np.ndarray) -> dict:
+    """Increase randomized SVD power iterations (n_iter_svd=5) for sharper singular value estimates."""
+    test_kwargs = {"use_randomized_svd": True, "n_iter_svd": 5, "random_state": 42}
+    return run_test(D, "test8", test_kwargs)
+
+
+def test9(D: np.ndarray) -> dict:
+    """Use aggressive penalty growth (rho=2.0) to test faster convergence vs. accuracy trade-off."""
+    test_kwargs = {"rho": 2.0, "random_state": 42}
+    return run_test(D, "test9", test_kwargs)
+
+
+def test10(D: np.ndarray) -> dict:
+    """Use conservative penalty growth (rho=1.1) with higher max_iter for smoother optimization."""
+    test_kwargs = {"rho": 1.1, "max_iter": 1000, "random_state": 42}
+    return run_test(D, "test10", test_kwargs)
+
+
+TESTS = {
+    "test1": test1,
+    "test2": test2,
+    "test3": test3,
+    "test4": test4,
+    "test5": test5,
+    "test6": test6,
+    "test7": test7,
+    "test8": test8,
+    "test9": test9,
+    "test10": test10
+}
 
 def make_logger(test_name: str, output_path: Path) -> logging.Logger:
     logger = logging.getLogger(f"rpca_experiment.{test_name}")
@@ -219,6 +264,32 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(results)
     print(f"Experiment summary saved to {summary_path}")
+
+
+    """ For Python 3.9.25 (bug with iterating over lists of functions)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "tests",
+        nargs="*",
+        help=f"Tests to run (choices: {', '.join(TESTS.keys())}; default: run all 10)."
+    )
+    args = parser.parse_args()
+    invalid = [name for name in args.tests if name not in TESTS]
+    if invalid:
+        parser.error(f"invalid test choice(s): {', '.join(invalid)} (choose from {', '.join(TESTS.keys())})")
+    selected_tests = args.tests or list(TESTS)
+
+    D = load_data()
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    results = [TESTS[name](D) for name in selected_tests]
+
+    summary_path = OUTPUT_DIR / "summary.csv"
+    with summary_path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=results[0].keys())
+        writer.writeheader()
+        writer.writerows(results)
+    print(f"Experiment summary saved to {summary_path}")
+    """
 
 
 if __name__ == "__main__":

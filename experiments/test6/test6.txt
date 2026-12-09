@@ -1,0 +1,2 @@
+2026-12-07 17:32:30,469 | INFO | Starting test6 with kwargs={'use_randomized_svd': True, 'n_components': 30, 'random_state': 42}
+2026-12-07 17:33:22,313 | INFO | Finished in 30.758s; iterations_run=43; converged=True; peak_mem_mb=656.32; rel_recon_err=6.830615e-08; A_rank=11; E_nonzero_ratio=0.999488; foreground_active_ratio=0.018953; video=experiments\test6\test6.mp4
