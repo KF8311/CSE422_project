@@ -1,0 +1,4 @@
+method,pca_rank,seconds,peak_traced_memory_mb,relative_residual_l2,video,log
+temporal_mean,,0.04107000003568828,58.740989685058594,0.11445056647062302,experiments\temporal_mean\temporal_mean.mp4,experiments\temporal_mean\temporal_mean.txt
+temporal_median,,0.11607499979436398,58.74091339111328,0.121327705681324,experiments\temporal_median\temporal_median.mp4,experiments\temporal_median\temporal_median.txt
+classical_l2_pca,5,23.566695699933916,265.6791801452637,0.09695621579885483,experiments\classical_l2_pca\classical_l2_pca.mp4,experiments\classical_l2_pca\classical_l2_pca.txt

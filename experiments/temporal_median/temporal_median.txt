@@ -1,0 +1,2 @@
+2026-12-07 12:28:55,756 | INFO | Starting temporal_median with kwargs={}; input_shape=(38400, 200)
+2026-12-07 12:29:07,667 | INFO | Finished in 0.116s; peak_traced_memory_mb=58.74; relative_residual_l2=1.213277e-01; video=experiments\temporal_median\temporal_median.mp4
