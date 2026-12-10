@@ -96,54 +96,69 @@ All tests are run on an ARM-based machine with a Snapdragon(R) X 12-core X1E8010
 During the experiments, the prarmeters like iterations, regulation parameter $\lambda$, tolerance for convergence, randomized SVD, and target rank $k$ and power iteration count $q$ is changed as well.
 \begin{table}[!htbp]
     \centering
-    \caption{Computational and accuracy benchmark across the measured SVD configurations on $M \in \mathbf{R}^{38400 \times 200}$. Tests are listed in numeric order.}
+    \caption{Runtime, memory, and reconstruction statistics for tests 1--20 on $M \in \mathbf{R}^{38400 \times 200}$. Tests are listed in numeric order.}
     \label{tab:svd_benchmark}
-    \footnotesize
-    \begin{tabular}{l l c c c c c}
+    \scriptsize
+    \begin{tabular}{l l r r r r l}
         \hline
         \textbf{Test} & \textbf{SVD Method \& Config} & \textbf{Iters} & \textbf{Time/Iter (s)} & \textbf{Total (s)} & \textbf{Mem (MB)} & \textbf{Rel. Error} \\
         \hline
-        \texttt{test1}  & Randomized SVD ($k=10, q=2$) & 43 & 0.60 & 25.75 & 650.5  & $7.61\times10^{-8}$ \\
-        \texttt{test5}  & Full SVD                    & 36 & 1.09 & 39.23 & 703.4  & $6.62\times10^{-8}$ \\
-        \texttt{test6}  & Randomized SVD ($k=30, q=2$) & 43 & 0.70 & 29.93 & 656.3  & $6.83\times10^{-8}$ \\
-        \texttt{test7}  & Randomized SVD ($k=3, q=2$)  & 36 & 0.80 & 28.64 & 648.4  & $7.12\times10^{-8}$ \\
-        \texttt{test8}  & Randomized SVD ($k=10, q=5$) & 37 & 0.98 & 36.42 & 650.4  & $7.72\times10^{-8}$ \\
-        \texttt{test11} & Truncated SVD ($k=10$)       & 37 & 0.82 & 30.19 & 2756.9 & $7.71\times10^{-8}$ \\
-        \texttt{test12} & Truncated SVD ($k=30$)       & 39 & 1.12 & 43.53 & 2880.0 & $7.16\times10^{-8}$ \\
-        \texttt{test13} & Truncated SVD ($k=3$)        & 36 & 0.69 & 24.69 & 2696.2 & $7.15\times10^{-8}$ \\
-        \texttt{test19} & Randomized SVD ($k=10, q=0$) & 36 & 0.79 & 28.32 & 650.4  & $9.33\times10^{-8}$ \\
+        \texttt{1}  & Randomized ($k=10,q=2$)       & 43  & 0.60 & 25.75  & 650.5  & $7.61\times10^{-8}$ \\
+        \texttt{2}  & Randomized ($\lambda=0.5\lambda_0$) & 35  & 0.60 & 21.13  & 650.4  & $4.95\times10^{-8}$ \\
+        \texttt{3}  & Randomized ($\lambda=2\lambda_0$)   & 41  & 0.60 & 24.66  & 650.4  & $8.11\times10^{-8}$ \\
+        \texttt{4}  & Randomized ($\mathrm{tol}=10^{-8}$) & 48  & 0.60 & 28.69  & 650.4  & $7.96\times10^{-9}$ \\
+        \texttt{5}  & Full SVD                    & 36  & 1.09 & 39.24  & 703.4  & $6.62\times10^{-8}$ \\
+        \texttt{6}  & Randomized ($k=30,q=2$)      & 43  & 0.70 & 29.93  & 656.3  & $6.83\times10^{-8}$ \\
+        \texttt{7}  & Randomized ($k=3,q=2$)       & 36  & 0.80 & 28.64  & 648.4  & $7.12\times10^{-8}$ \\
+        \texttt{8}  & Randomized ($k=10,q=5$)      & 37  & 0.98 & 36.42  & 650.4  & $7.72\times10^{-8}$ \\
+        \texttt{9}  & Randomized ($\rho=2.0$)      & 25  & 0.85 & 21.23  & 650.4  & $8.02\times10^{-8}$ \\
+        \texttt{10} & Randomized ($\rho=1.1$)      & 175 & 0.84 & 146.22 & 650.4  & $9.62\times10^{-8}$ \\
+        \texttt{11} & Truncated ($k=10$)           & 37  & 0.82 & 30.19  & 2756.9 & $7.71\times10^{-8}$ \\
+        \texttt{12} & Truncated ($k=30$)           & 39  & 1.12 & 43.53  & 2880.0 & $7.16\times10^{-8}$ \\
+        \texttt{13} & Truncated ($k=3$)            & 36  & 0.69 & 24.69  & 2696.2 & $7.15\times10^{-8}$ \\
+        \texttt{14}$^\dagger$ & Randomized ($\mu_{\max}=10$) & 500 & 0.77 & 382.87 & 650.4 & $1.46\times10^{-5}$ \\
+        \texttt{15}$^\dagger$ & Randomized ($\mu_{\max}=100$) & 500 & 0.64 & 320.18 & 650.4 & $1.87\times10^{-6}$ \\
+        \texttt{16} & Randomized ($\rho=2,\mu_{\max}=10^{12}$) & 25 & 0.84 & 20.95 & 650.4 & $8.02\times10^{-8}$ \\
+        \texttt{17} & Randomized ($\mu_0=0.00447$) & 38 & 0.84 & 31.90 & 650.4 & $6.83\times10^{-8}$ \\
+        \texttt{18} & Randomized ($\mu_0=0.000179$) & 45 & 0.83 & 37.14 & 650.4 & $9.49\times10^{-8}$ \\
+        \texttt{19} & Randomized ($k=10,q=0$)      & 36  & 0.79 & 28.32  & 650.4  & $9.33\times10^{-8}$ \\
+        \texttt{20} & Truncated ($k=10,\rho=2$)   & 22  & 0.89 & 19.57  & 1878.0 & $8.39\times10^{-8}$ \\
         \hline
     \end{tabular}
+    \vspace{1mm}
+    \parbox{\linewidth}{\scriptsize $^\dagger$ Tests 14 and 15 reached the 500-iteration limit without convergence.}
 \end{table}
+Table~\ref{tab:svd_benchmark} reports the runtime, iteration count, peak traced memory, and relative reconstruction error from the log for each of the 20 test configurations in numeric order. Tests 14 and 15 reached their iteration limit without converging; all other runs converged. \\
 
+\section{Results and Parameter Sensitivity Analysis}
 
 \begin{figure}
     \centering
     \includegraphics[width=1\linewidth]{img/temporal mean.png}
     \caption{Temporal Mean}
 
-                \label{fig:placeholder}
+                \label{fig:temporal-mean}
 \end{figure}
 
 \begin{figure}
         \centering
         \includegraphics[width=1\linewidth]{img/classic pca.png}
         \caption{PCA}
-        \label{fig:placeholder}
+        \label{fig:classical-pca}
     \end{figure}
 
 \begin{figure}
             \centering
             \includegraphics[width=1\linewidth]{img/test1.png}
             \caption{RPCA}
-            \label{fig:placeholder}
+            \label{fig:rpca}
         \end{figure}
 
         \begin{figure}
             \centering
             \includegraphics[width=1\linewidth]{img/figure2.png}
             \caption{Full, Truncated, Randomized SVD comparisons}
-            \label{fig:placeholder}
+            \label{fig:svd-comparison}
         \end{figure}
 
 
@@ -151,19 +166,16 @@ During the experiments, the prarmeters like iterations, regulation parameter $\l
     \centering
     \includegraphics[width=1\linewidth]{img/figure3.png}
     \caption{Hyperparameter sensitivity}
-    \label{fig:placeholder}
+    \label{fig:hyperparameter-sensitivity}
 \end{figure}
 
 
-    
-\begin{table}[htbp]
-    \centering
+
+
+
 Because computing the Singular Value Decomposition (SVD) at every IALM iteration dominates execution time, we benchmarked three SVD backends across target ranks $k \in \{3, 10, 30\}$ and power iteration settings ($n_{\text{iter}} \in \{0, 2, 5\}$): exact economic SVD (\texttt{test5}), Truncated SVD via SciPy \texttt{svds} (\texttt{test11}--\texttt{test13}), and Randomized SVD (\texttt{test1}, \texttt{test6}--\texttt{test8}, \texttt{test19}). Table 1 summarizes runtime per iteration, total wall-clock runtime, peak traced memory (\texttt{tracemalloc}), iterations to convergence, and relative reconstruction error $\|M - L - S\|_F / \|M\|_F$. \\
 
-
 As shown in Table 1 and Figure 2, full SVD (\texttt{test5}) serves as the exact numerical reference but incurs substantial per-iteration overhead because all $\min(d, n) = 200$ singular triplets are computed even when singular values fall below the shrinkage threshold $1/\mu_k$. Truncated SVD (\texttt{test11}) reduces unnecessary spectral computation, while Randomized SVD (\texttt{test1}, $k=10, q=2$) achieves the strongest runtime acceleration by projecting $M$ onto a low-dimensional random subspace prior to QR orthogonalization. Tight rank truncation ($k=3$, \texttt{test7}) maximizes speed but risks under-fitting subtle background variations when the true background rank exceeds $k$, whereas $k=10$ with $q=2$ power iterations closely matches exact SVD reconstruction accuracy at a fraction of the computational cost. Additionally, tuning penalty growth ($\rho = 2.0$ in \texttt{test9} and \texttt{test20}) further reduces outer IALM iteration counts while preserving convergence stability.
-
-
 
 
 
