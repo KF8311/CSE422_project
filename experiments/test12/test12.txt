@@ -1,2 +1,2 @@
-2026-12-10 01:22:23,367 | INFO | Starting test12 with kwargs={'svd_method': 'truncated', 'n_components': 30, 'random_state': 42}
-2026-12-10 01:23:28,182 | INFO | Finished in 43.747s; iterations_run=39; converged=True; peak_mem_mb=2880.05; rel_recon_err=7.163154e-08; A_rank=30; E_nonzero_ratio=0.983593; foreground_active_ratio=0.018905; video=experiments\test12\test12.mp4
+2026-12-10 02:02:44,198 | INFO | Starting test12 with kwargs={'svd_method': 'truncated', 'n_components': 30, 'random_state': 42}
+2026-12-10 02:03:48,337 | INFO | Finished in 43.531s; iterations_run=39; converged=True; peak_mem_mb=2879.95; rel_recon_err=7.163154e-08; A_rank=30; E_nonzero_ratio=0.983593; foreground_active_ratio=0.018905; video=experiments\test12\test12.mp4

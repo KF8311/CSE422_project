@@ -1,2 +1,2 @@
-2026-12-07 17:29:24,108 | INFO | Starting test3 with kwargs={'lambda_param': np.float64(0.010206207261596576)}
-2026-12-07 17:30:09,116 | INFO | Finished in 24.249s; iterations_run=40; converged=True; peak_mem_mb=650.43; rel_recon_err=8.657927e-08; A_rank=10; E_nonzero_ratio=0.998150; foreground_active_ratio=0.017780; video=experiments\test3\test3.mp4
+2026-12-10 01:52:34,784 | INFO | Starting test3 with kwargs={'lambda_param': np.float64(0.010206207261596576)}
+2026-12-10 01:53:19,821 | INFO | Finished in 24.658s; iterations_run=41; converged=True; peak_mem_mb=650.43; rel_recon_err=8.105105e-08; A_rank=10; E_nonzero_ratio=0.998358; foreground_active_ratio=0.017774; video=experiments\test3\test3.mp4

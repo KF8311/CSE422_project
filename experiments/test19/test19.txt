@@ -1,2 +1,2 @@
-2026-12-10 01:42:37,789 | INFO | Starting test19 with kwargs={'use_randomized_svd': True, 'n_iter_svd': 0, 'random_state': 42}
-2026-12-10 01:43:18,938 | INFO | Finished in 21.262s; iterations_run=36; converged=True; peak_mem_mb=650.53; rel_recon_err=9.331280e-08; A_rank=8; E_nonzero_ratio=0.998935; foreground_active_ratio=0.019999; video=experiments\test19\test19.mp4
+2026-12-10 02:20:14,437 | INFO | Starting test19 with kwargs={'use_randomized_svd': True, 'n_iter_svd': 0, 'random_state': 42}
+2026-12-10 02:21:12,574 | INFO | Finished in 28.324s; iterations_run=36; converged=True; peak_mem_mb=650.43; rel_recon_err=9.331280e-08; A_rank=8; E_nonzero_ratio=0.998935; foreground_active_ratio=0.019999; video=experiments\test19\test19.mp4

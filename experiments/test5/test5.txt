@@ -1,2 +1,2 @@
-2026-12-07 17:31:19,771 | INFO | Starting test5 with kwargs={'use_randomized_svd': False}
-2026-12-07 17:32:30,455 | INFO | Finished in 48.997s; iterations_run=36; converged=True; peak_mem_mb=703.44; rel_recon_err=6.620972e-08; A_rank=121; E_nonzero_ratio=0.954911; foreground_active_ratio=0.018903; video=experiments\test5\test5.mp4
+2026-12-10 01:54:08,866 | INFO | Starting test5 with kwargs={'use_randomized_svd': False}
+2026-12-10 01:55:08,310 | INFO | Finished in 39.235s; iterations_run=36; converged=True; peak_mem_mb=703.44; rel_recon_err=6.620972e-08; A_rank=121; E_nonzero_ratio=0.954911; foreground_active_ratio=0.018903; video=experiments\test5\test5.mp4

@@ -1,2 +1,2 @@
-2026-12-07 17:27:52,647 | INFO | Starting test1 with kwargs={}
-2026-12-07 17:28:42,200 | INFO | Finished in 28.400s; iterations_run=44; converged=True; peak_mem_mb=650.53; rel_recon_err=5.328433e-08; A_rank=10; E_nonzero_ratio=0.999565; foreground_active_ratio=0.019028; video=experiments\test1\test1.mp4
+2026-12-10 01:51:07,865 | INFO | Starting test1 with kwargs={}
+2026-12-10 01:51:52,956 | INFO | Finished in 25.746s; iterations_run=43; converged=True; peak_mem_mb=650.53; rel_recon_err=7.605792e-08; A_rank=10; E_nonzero_ratio=0.999442; foreground_active_ratio=0.019012; video=experiments\test1\test1.mp4

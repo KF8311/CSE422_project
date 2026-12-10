@@ -1,2 +1,2 @@
-2026-12-10 01:30:24,169 | INFO | Starting test15 with kwargs={'mu_max': 100.0, 'random_state': 42}
-2026-12-10 01:36:18,638 | INFO | Finished in 322.148s; iterations_run=500; converged=False; peak_mem_mb=650.54; rel_recon_err=1.872932e-06; A_rank=7; E_nonzero_ratio=0.984821; foreground_active_ratio=0.019090; video=experiments\test15\test15.mp4
+2026-12-10 02:11:25,308 | INFO | Starting test15 with kwargs={'mu_max': 100.0, 'random_state': 42}
+2026-12-10 02:17:15,080 | INFO | Finished in 320.182s; iterations_run=500; converged=False; peak_mem_mb=650.44; rel_recon_err=1.872932e-06; A_rank=7; E_nonzero_ratio=0.984821; foreground_active_ratio=0.019090; video=experiments\test15\test15.mp4

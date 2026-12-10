@@ -1,2 +1,2 @@
-2026-12-10 01:40:00,332 | INFO | Starting test17 with kwargs={'mu0': np.float32(0.0044709514), 'random_state': 42}
-2026-12-10 01:40:43,051 | INFO | Finished in 22.950s; iterations_run=38; converged=True; peak_mem_mb=650.52; rel_recon_err=6.831180e-08; A_rank=10; E_nonzero_ratio=0.999429; foreground_active_ratio=0.019076; video=experiments\test17\test17.mp4
+2026-12-10 02:18:06,060 | INFO | Starting test17 with kwargs={'mu0': np.float32(0.0044709514), 'random_state': 42}
+2026-12-10 02:19:07,663 | INFO | Finished in 31.900s; iterations_run=38; converged=True; peak_mem_mb=650.43; rel_recon_err=6.831180e-08; A_rank=10; E_nonzero_ratio=0.999429; foreground_active_ratio=0.019076; video=experiments\test17\test17.mp4

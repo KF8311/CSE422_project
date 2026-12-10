@@ -1,2 +1,2 @@
-2026-12-07 17:35:08,661 | INFO | Starting test9 with kwargs={'rho': 2.0, 'random_state': 42}
-2026-12-07 17:35:46,298 | INFO | Finished in 15.637s; iterations_run=25; converged=True; peak_mem_mb=650.43; rel_recon_err=8.019755e-08; A_rank=10; E_nonzero_ratio=0.999545; foreground_active_ratio=0.019167; video=experiments\test9\test9.mp4
+2026-12-10 01:58:06,595 | INFO | Starting test9 with kwargs={'rho': 2.0, 'random_state': 42}
+2026-12-10 01:58:57,929 | INFO | Finished in 21.227s; iterations_run=25; converged=True; peak_mem_mb=650.43; rel_recon_err=8.019755e-08; A_rank=10; E_nonzero_ratio=0.999545; foreground_active_ratio=0.019167; video=experiments\test9\test9.mp4
