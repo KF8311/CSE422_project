@@ -5,6 +5,7 @@
 \usepackage{booktabs}
 \usepackage{subcaption}
 \usepackage[hidelinks]{hyperref}
+\usepackage{apacite}
 
 \title{\textbf{Robust PCA for Video Background Subtraction}}
 \author{Alexander Tarnavski (\texttt{alextarn@uw.edu}) \and Pak Ho Lam (\texttt{phlamah@uw.edu})}
@@ -28,7 +29,7 @@ On the other hand, PCA-based methods produced different results. With the classi
 
 Robust PCA is a more advanced PCA-based method to address the limitations of the aforementioned methods. The main idea is that other than the low-rank matrix, we also introduce a sparse matrix to capture the moving objects, and minimize the sum of the nuclear norm of the low-rank matrix and the $\ell_1$ norm of the sparse matrix. This method is more robust to outliers and can better separate the background and foreground components, especially in scenarios with complex backgrounds and moving objects. The sparse matrix captures the moving motions and minimizes the effect of moving objects on the low-rank background estimate.
 
-In the project, we will implement the Robust PCA method suggested by Lin et al. (2010) and Cand\`es et al. (2011), comparing truncated SVD and randomized SVD with standard SVD, and evaluate their performance in terms of runtime, memory usage, and quality. The effect of the regularization parameter $\lambda$ and other parameters will also be evaluated to find the optimal value for the best performance.
+In the project, we will implement the Robust PCA method described in prior work \cite{lin2010alm,candes2011rpca}, comparing truncated SVD and randomized SVD with standard SVD, and evaluate their performance in terms of runtime, memory usage, and quality. The effect of the regularization parameter $\lambda$ and other parameters will also be evaluated to find the optimal value for the best performance.
 % \begin{figure}[htbp]
 %     \centering
 %     \includegraphics[width=\linewidth]{img/1_temp_mean.png}
@@ -48,19 +49,19 @@ Across the columns (frames), a larger value representing the moving object appea
     L = \begin{bmatrix} 10 & 10 & 10 & 10 \\ 20 & 20 & 20 & 20 \\ 30 & 30 & 30 & 30 \end{bmatrix}, \qquad S = \begin{bmatrix} 50 & 0 & 0 & 0 \\ 0 & 50 & 0 & 0 \\ 0 & 0 & 50 & 0 \end{bmatrix}.
 \]
 
-In the work of Cand\`es et al.\ (2011), the objective is Principal Component Pursuit (PCP), which minimizes the nuclear norm of $L$ and the $\ell_1$ norm of $S$ subject to the constraint that $M = L + S$. The optimization problem can be formulated as
+The Principal Component Pursuit (PCP) objective, formulated by \cite{candes2011rpca}, minimizes the nuclear norm of $L$ and the $\ell_1$ norm of $S$ subject to the constraint that $M = L + S$. The optimization problem can be formulated as
 \[
     \min_{L,S} \Vert L \Vert_* + \lambda \Vert S \Vert_1 \quad \text{s.t.} \quad M = L + S,
 \]
 with $\lambda > 0$. This formulation is convex and balances low-rank background fidelity against sparse foreground outliers. Note that $\Vert L \Vert_*$ sums the singular values of $L$ and $\Vert S \Vert_1$ denotes the sum of absolute entries of $S$.
 
-However, solving PCP directly with generic convex solvers is computationally expensive and does not scale well to high-dimensional video data. Lin et al.\ (2010) propose the Augmented Lagrange Multiplier (ALM) algorithm to solve this convex optimization problem efficiently. Forming the augmented Lagrangian with penalty parameter $\mu_k > 0$ and Lagrange multiplier matrix $Y_k$, we obtain
+However, solving PCP directly with generic convex solvers is computationally expensive and does not scale well to high-dimensional video data. The Augmented Lagrange Multiplier (ALM) algorithm provides an efficient approach to solving this convex optimization problem \cite{lin2010alm}. Forming the augmented Lagrangian with penalty parameter $\mu_k > 0$ and Lagrange multiplier matrix $Y_k$, we obtain
 \[
     \mathcal{L}(L, S, Y_k, \mu_k) = \Vert L \Vert_* + \lambda \Vert S \Vert_1 + \langle Y_k, M - L - S \rangle + \frac{\mu_k}{2} \Vert M - L - S \Vert_F^2.
 \]
 In each iteration, the ALM algorithm updates $L$ and $S$ by minimizing $\mathcal{L}$, and increases $\mu_k$ up to a cap $\mu_{\max}$ until the relative primal residual $\Vert M - L_{k+1} - S_{k+1} \Vert_F / \Vert M \Vert_F$ falls below a tolerance.
 
-In the same paper, Lin et al.\ (2010) also propose an Inexact ALM (IALM) algorithm, which is a more efficient variant of ALM. Originally, the Exact ALM method has an inner loop that alternatively updates $L$ and $S$ until convergence. However, the IALM method updates $L$ and $S$ only once per iteration, which is more efficient and greatly reduces the number of SVD operations. This algorithm still converges to the optimal solution of PCP while being faster than Exact ALM. In this project, we implement the IALM algorithm to solve the PCP problem.
+In the same paper, Lin et al.\ also propose an Inexact ALM (IALM) algorithm, which is a more efficient variant of ALM. Originally, the Exact ALM method has an inner loop that alternatively updates $L$ and $S$ until convergence. However, the IALM method updates $L$ and $S$ only once per iteration, which is more efficient and greatly reduces the number of SVD operations. This algorithm still converges to the optimal solution of PCP while being faster than Exact ALM. In this project, we implement the IALM algorithm to solve the PCP problem.
 
 Specifically, at each outer iteration $k$, IALM updates $L_{k+1}$ and $S_{k+1}$ in closed form using two thresholding operators, followed by the dual multiplier and penalty updates:
 \begin{align*}
@@ -83,7 +84,7 @@ On the other hand, the SVD operation is a major bottleneck in the ALM algorithm.
 
 Truncated SVD computes only the top-$k$ singular values and corresponding singular vectors, reducing complexity to $O(dnk)$ for $k \ll \min(d, n)$.
 
-Randomized SVD (Halko et al., 2011) further accelerates this by projecting the data onto a lower-dimensional random subspace before performing SVD, achieving similar accuracy with even lower computational cost. It uses random sampling to identify a subspace that captures most of the action of a matrix. Hence, randomized SVD first draws a small random test matrix to sample a dominant range of the input matrix, then computes an orthonormal basis via QR decomposition, and then projects the matrix into that low-dimensional subspace. A smaller deterministic SVD is run on this reduced matrix and mapped back to recover approximate leading singular values and singular vectors, reducing per-iteration runtime at the cost of slight approximation error.
+Randomized SVD further accelerates this by projecting the data onto a lower-dimensional random subspace before performing SVD, achieving similar accuracy with even lower computational cost \cite{halko2011finding}. It uses random sampling to identify a subspace that captures most of the action of a matrix. Hence, randomized SVD first draws a small random test matrix to sample a dominant range of the input matrix, then computes an orthonormal basis via QR decomposition, and then projects the matrix into that low-dimensional subspace. A smaller deterministic SVD is run on this reduced matrix and mapped back to recover approximate leading singular values and singular vectors, reducing per-iteration runtime at the cost of slight approximation error.
 
 \section{Experimental Setup}
 In this project, we evaluate our methods on the \texttt{PETS09-S2L1} sequence from the PETS 2009 surveillance benchmark (Ferryman and Shahrokni, 2009). The sequence features several pedestrians walking across an outdoor public area with a static camera, along with occasional stops, cast shadows, and partial occlusions. In our experiments, we extract up to $n = 200$ frames at $25\text{ FPS}$. The frames are resized to $H = 120$ and $W = 160$ pixels, yielding a data matrix $M \in \mathbb{R}^{19200 \times 200}$. This dataset is selected for its moderate size, realistic motion, and simple stationary background with strong contrast between moving people and the background.
@@ -96,6 +97,7 @@ During the experiments, the prarmeters like iterations, regulation parameter $\l
 \begin{table}[htbp]
 \centering
 \caption{Parameter settings for \texttt{test1}--\texttt{test10} in \texttt{experiment\_rpca.py} (here \texttt{iter} denotes \texttt{max\_iter}, $k$ denotes \texttt{n\_components}, and $q$ denotes \texttt{n\_iter\_svd}).}
+
 \label{tab:test_params}
 \begin{tabular}{lcccccccc}
 \hline
@@ -117,8 +119,13 @@ During the experiments, the prarmeters like iterations, regulation parameter $\l
 
 \section{Results and Parameter Sensitivity Analysis}
 \section{Limitations and Conclusion}
-\section{Contribution Statement and AI Usage Note}
 
-\bibliographystyle{plain}
+\section{Contribution Statement and AI Usage Note}
+Pak Ho Lam implemented the baseline methods, ALM algorithm for robust PCA, and the baseline code structure for the project. Alexander Tarnavski implemented the tests covering the variations of the ALM algorithm, including truncated and randomized SVD, and conducted the experiments. Both authors contributed to the writing of the report.
+
+The authors used AI assistants for code implementation and debugging, as well as for grammar and style polishing for the report. Content generated by AI was reviewed and edited by the authors to ensure accuracy and clarity.
+
+\bibliographystyle{apacite}
+\newpage
 \bibliography{references}
 \end{document}
