@@ -1,0 +1,210 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{Robust PCA for Video Background Subtraction}}
+\author{Alexander Tarnavski (\texttt{alextarn@uw.edu}) \and Pak Ho Lam (\texttt{phlamah@uw.edu})}
+\date{CSE 422: Toolkit for Modern Algorithms --- Final Project Report}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+    % ~150 words summarizing problem, IALM + SVD variants, lambda sweep, and key findings
+    This project presents a CPU-based video background subtraction system built on Robust Principal Component Analysis (RPCA) and optimized low-rank decomposition methods. By vectorizing downsampled grayscale video frames into a data matrix, we decompose the scene into a low-rank component representing the static or slowly varying background and a sparse component capturing moving foreground objects. Using Python, OpenCV, NumPy, and SciPy, we compare a baseline RPCA solver against faster low-rank approximation techniques—including truncated and randomized SVD—and evaluate trade-offs in runtime, memory usage, and segmentation quality.
+\end{abstract}
+
+\newpage
+\section{Introduction}
+Background subtraction is a fundamental task in the field of computer vision and video editing. Normally, effective background subtraction requires a high contrast between the foreground and background, like a green screen. Hence, the project aims to develop a robust background subtraction system for videos with complex backgrounds and moving objects.
+
+There are many existing classical methods for background subtraction, including temporal median/mean filtering, and classical PCA approaches. For temporal median/mean filtering, the background is estimated by computing the median or mean of pixel values over time. However, all these frames are treated equally, weighted at $\frac{1}{n}$. Hence, an object that starts moving later or appears for a short time has a lower weighting in the estimation of the background and only leaves a faint trace in the mean or is usually ignored by the median. In contrast, objects that appear stationary for a period of time will be treated as background, instead of treated as foreground.
+
+On the other hand, PCA-based methods produced different results. With the classical PCA method implemented, static scene regions stay in the background estimate, while moving objects are treated as foreground. Compared to temporal mean methods, PCA-based methods consider all frames across the video and find a low-rank subspace that captures the largest variance in the data. Because PCA minimizes squared error, unmoving background structures dominate the leading principal components, whereas moving objects with strong contrast and a wide footprint pull the principal components slightly toward themselves. As a result, moving objects spread across the top components, creating faint traces of moving objects in the background and foreground leakage.
+
+Robust PCA is a more advanced PCA-based method to address the limitations of the aforementioned methods. The main idea is that other than the low-rank matrix, we also introduce a sparse matrix to capture the moving objects, and minimize the sum of the nuclear norm of the low-rank matrix and the $\ell_1$ norm of the sparse matrix. This method is more robust to outliers and can better separate the background and foreground components, especially in scenarios with complex backgrounds and moving objects. The sparse matrix captures the moving motions and minimizes the effect of moving objects on the low-rank background estimate.
+
+In the project, we will implement the Robust PCA method suggested by Lin et al. (2010) and Cand\`es et al. (2011), comparing truncated SVD and randomized SVD with standard SVD, and evaluate their performance in terms of runtime, memory usage, and quality. The effect of the regularization parameter $\lambda$ and other parameters will also be evaluated to find the optimal value for the best performance.
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=\linewidth]{img/1_temp_mean.png}
+%     \caption{A frame captured from temporal mean backgound subtraction}
+%     \label{fig:placeholder}
+% \end{figure}
+\newpage
+\section{Mathematical Formulation and Algorithms}
+To separate static scene structure from moving objects mathematically, the video sequences are represented as a two-dimensional matrix so we can formulate the background subtraction problem as a low-rank matrix decomposition problem. Consider a video sequence of $n$ grayscale frames, each of height $H$ and width $W$. Vectorizing each frame into a column of length $d = HW$ and stacking all $n$ frames side by side yields the observation matrix $M \in \mathbb{R}^{d \times n}$.
+
+Each column of $M$ represents one frame, and each row tracks a pixel across time. Stationary objects in the scene stay consistent across the frames, forming a low-rank matrix $L \in \mathbb{R}^{d \times n}$. The matrix $L$ represents the repetitive patterns in the video, which correspond to the static background. A simple toy example is
+\[
+    M = \begin{bmatrix} 60 & 10 & 10 & 10 \\ 20 & 70 & 20 & 20 \\ 30 & 30 & 80 & 30 \end{bmatrix}.
+\]
+Across the columns (frames), a larger value representing the moving object appears in different rows (changing position) while the rest remains unchanged. Classical PCA methods consider only the low-rank matrix $L$ and attempt to represent the whole matrix $M$ with it. In Robust PCA, we also introduce a sparse matrix $S \in \mathbb{R}^{d \times n}$ to capture the moving objects. In this toy example, the low-rank matrix $L$ and sparse matrix $S$ can be represented as
+\[
+    L = \begin{bmatrix} 10 & 10 & 10 & 10 \\ 20 & 20 & 20 & 20 \\ 30 & 30 & 30 & 30 \end{bmatrix}, \qquad S = \begin{bmatrix} 50 & 0 & 0 & 0 \\ 0 & 50 & 0 & 0 \\ 0 & 0 & 50 & 0 \end{bmatrix}.
+\]
+
+In the work of Cand\`es et al.\ (2011), the objective is Principal Component Pursuit (PCP), which minimizes the nuclear norm of $L$ and the $\ell_1$ norm of $S$ subject to the constraint that $M = L + S$. The optimization problem can be formulated as
+\[
+    \min_{L,S} \Vert L \Vert_* + \lambda \Vert S \Vert_1 \quad \text{s.t.} \quad M = L + S,
+\]
+with $\lambda > 0$. This formulation is convex and balances low-rank background fidelity against sparse foreground outliers. Note that $\Vert L \Vert_*$ sums the singular values of $L$ and $\Vert S \Vert_1$ denotes the sum of absolute entries of $S$.
+
+However, solving PCP directly with generic convex solvers is computationally expensive and does not scale well to high-dimensional video data. Lin et al.\ (2010) propose the Augmented Lagrange Multiplier (ALM) algorithm to solve this convex optimization problem efficiently. Forming the augmented Lagrangian with penalty parameter $\mu_k > 0$ and Lagrange multiplier matrix $Y_k$, we obtain
+\[
+    \mathcal{L}(L, S, Y_k, \mu_k) = \Vert L \Vert_* + \lambda \Vert S \Vert_1 + \langle Y_k, M - L - S \rangle + \frac{\mu_k}{2} \Vert M - L - S \Vert_F^2.
+\]
+In each iteration, the ALM algorithm updates $L$ and $S$ by minimizing $\mathcal{L}$, and increases $\mu_k$ up to a cap $\mu_{\max}$ until the relative primal residual $\Vert M - L_{k+1} - S_{k+1} \Vert_F / \Vert M \Vert_F$ falls below a tolerance.
+
+In the same paper, Lin et al.\ (2010) also propose an Inexact ALM (IALM) algorithm, which is a more efficient variant of ALM. Originally, the Exact ALM method has an inner loop that alternatively updates $L$ and $S$ until convergence. However, the IALM method updates $L$ and $S$ only once per iteration, which is more efficient and greatly reduces the number of SVD operations. This algorithm still converges to the optimal solution of PCP while being faster than Exact ALM. In this project, we implement the IALM algorithm to solve the PCP problem.
+
+Specifically, at each outer iteration $k$, IALM updates $L_{k+1}$ and $S_{k+1}$ in closed form using two thresholding operators, followed by the dual multiplier and penalty updates:
+\begin{align*}
+    L_{k+1}   & = \mathcal{D}_{\mu_k^{-1}}\!\left(M - S_k + \mu_k^{-1} Y_k\right),             \\
+    S_{k+1}   & = \mathcal{S}_{\lambda \mu_k^{-1}}\!\left(M - L_{k+1} + \mu_k^{-1} Y_k\right), \\
+    Y_{k+1}   & = Y_k + \mu_k \left(M - L_{k+1} - S_{k+1}\right),                              \\
+    \mu_{k+1} & = \min(\rho \mu_k, \mu_{\max}),
+\end{align*}
+where $\rho > 1$ controls penalty growth. Here, the entrywise soft-thresholding operator is defined as
+\[
+    [\mathcal{S}_\tau(X)]_{ij} = \operatorname{sign}(X_{ij}) \max(|X_{ij}| - \tau, 0),
+\]
+and the singular value thresholding operator is defined via the singular value decomposition $X = U \Sigma V^\top$ as
+\[
+    \mathcal{D}_\tau(X) = U \operatorname{diag}\!\big(\max(\sigma_i - \tau, 0)\big) V^\top,
+\]
+shrinking singular values above $\tau$ by $\tau$ and setting smaller singular values to zero.
+
+On the other hand, the SVD operation is a major bottleneck in the ALM algorithm. Computing an exact full (economy) SVD of a $d \times n$ matrix requires $O(\min(dn^2, d^2n))$ operations per iteration, which scales poorly as video resolution or frame count grows. Full SVD computes all $\min(d, n)$ singular values, attaining the highest accuracy at the cost of computation time. Because we operate on a CPU, the project mainly focuses on two low-rank approximation methods to accelerate the SVD step: truncated SVD and randomized SVD.
+
+Truncated SVD computes only the top-$k$ singular values and corresponding singular vectors, reducing complexity to $O(dnk)$ for $k \ll \min(d, n)$.
+
+Randomized SVD (Halko et al., 2011) further accelerates this by projecting the data onto a lower-dimensional random subspace before performing SVD, achieving similar accuracy with even lower computational cost. It uses random sampling to identify a subspace that captures most of the action of a matrix. Hence, randomized SVD first draws a small random test matrix to sample a dominant range of the input matrix, then computes an orthonormal basis via QR decomposition, and then projects the matrix into that low-dimensional subspace. A smaller deterministic SVD is run on this reduced matrix and mapped back to recover approximate leading singular values and singular vectors, reducing per-iteration runtime at the cost of slight approximation error.
+
+\section{Experimental Setup}
+In this project, we evaluate our methods on the \texttt{PETS09-S2L1} sequence from the PETS 2009 surveillance benchmark (Ferryman and Shahrokni, 2009). The sequence features several pedestrians walking across an outdoor public area with a static camera, along with occasional stops, cast shadows, and partial occlusions. In our experiments, we extract up to $n = 200$ frames at $25\text{ FPS}$. The frames are resized to $H = 120$ and $W = 160$ pixels, yielding a data matrix $M \in \mathbb{R}^{19200 \times 200}$. This dataset is selected for its moderate size, realistic motion, and simple stationary background with strong contrast between moving people and the background.
+
+All tests are run on an ARM-based machine with a Snapdragon(R) X 12-core X1E80100 CPU, 32 GB RAM, Windows 11 OS, and Python 3.13.7. Python packages used include NumPy, OpenCV, matplotlib, ipython, and scikit-learn. tqdm package is also used to visualize progress bars for long computations. The code structure is organized into a function script implementing the original ALM algorithm, and allowing hyperparameter sweeps for $\lambda$, $\mu_0$, $\rho$, and $\mu_{\max}$, as well as a main script to load video frames, run the decomposition, and visualize results. Tests are modularized to allow easy swapping of parameters. 
+
+3 Baseline methods are implemented, the temporal mean/median method, the classical PCA method, and the robust PCA method implemented in ALM. Firstly, temporal mean/median method is implemented by computing the mean or median of each pixel across all frames, such that all pixels have equal weight. Secondly, classical PCA method is implemented by comuting the SVd of the data matrix $M$, and reconsrtruct the lower rank matrix $L$ with keeping the top $k$ singular values and vectors. Finally, robust PCA method is implemented by solving the PCP problem using the IALM algorithm, with the option to use full SVD, truncated SVD, or randomized SVD for the low-rank updates. Primarily, the project focuses on the robust PCA method.
+
+During the experiments, the prarmeters like iterations, regulation parameter $\lambda$, tolerance for convergence, randomized SVD, and target rank $k$ and power iteration count $q$ is changed as well.
+\begin{table}[htbp]
+\centering
+\caption{Parameter settings for \texttt{test1}--\texttt{test10} in \texttt{experiment\_rpca.py} (here \texttt{iter} denotes \texttt{max\_iter}, $k$ denotes \texttt{n\_components}, and $q$ denotes \texttt{n\_iter\_svd}).}
+\label{tab:test_params}
+\begin{tabular}{lcccccccc}
+\hline
+\textbf{Test} & $\boldsymbol{\lambda}$ & $\boldsymbol{\rho}$ & $\boldsymbol{\mu_{\max}}$ & \textbf{tol} & \textbf{iter} & \textbf{rand\_SVD} & $\boldsymbol{k}$ & $\boldsymbol{q}$ \\
+\hline
+\texttt{test1}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $10$ & $2$ \\
+\texttt{test2}  & $0.5\lambda_0$    & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $10$ & $2$ \\
+\texttt{test3}  & $2.0\lambda_0$    & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $10$ & $2$ \\
+\texttt{test4}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-8}$ & $1000$ & True  & $10$ & $2$ \\
+\texttt{test5}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & False & --   & --  \\
+\texttt{test6}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $30$ & $2$ \\
+\texttt{test7}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $3$  & $2$ \\
+\texttt{test8}  & $\lambda_0$       & $1.5$ & $10^7$ & $10^{-7}$ & $500$  & True  & $10$ & $5$ \\
+\texttt{test9}  & $\lambda_0$       & $2.0$ & $10^7$ & $10^{-7}$ & $500$  & True  & $10$ & $2$ \\
+\texttt{test10} & $\lambda_0$       & $1.1$ & $10^7$ & $10^{-7}$ & $1000$ & True  & $10$ & $2$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Results and Parameter Sensitivity Analysis}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{temporal mean.png}
+    \caption{Temporal Mean}
+
+                \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}
+        \centering
+        \includegraphics[width=1\linewidth]{classic pca.png}
+        \caption{PCA}
+        \label{fig:placeholder}
+    \end{figure}
+
+\begin{figure}
+            \centering
+            \includegraphics[width=1\linewidth]{test1.png}
+            \caption{RPCA}
+            \label{fig:placeholder}
+        \end{figure}
+
+        \begin{figure}
+            \centering
+            \includegraphics[width=1\linewidth]{figure2.png}
+            \caption{Full, Truncated, Randomized SVD comparisons}
+            \label{fig:placeholder}
+        \end{figure}
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{figure3.png}
+    \caption{Hyperparameter sensitivity}
+    \label{fig:placeholder}
+\end{figure}
+
+
+    
+\begin{table}[htbp]
+    \centering
+    \caption{Computational and accuracy benchmark across SVD decomposition methods on $M \in \mathbf{R}^{38400 \times 200}$. }
+    \label{tab:svd_benchmark}
+    \footnotesize
+    \begin{tabular}{l l c c c c c}
+        \hline
+        \textbf{Test} & \textbf{SVD Method \& Config} & \textbf{Iters} & \textbf{Time/Iter (s)} & \textbf{Total (s)} & \textbf{Mem (MB)} & \textbf{Rel. Error} \\
+        \hline
+        \texttt{5}  & Full SVD & \texttt{36} & \texttt{1.09} & \texttt{39.23} & \texttt{703.4} & \texttt{6.62e-8} \\
+        \texttt{13} & Truncated SVD ($k=3$) & \texttt{36} & \texttt{0.69} & \texttt{24.69} & \texttt{2696.2} & \texttt{7.15e-8} \\
+        \texttt{11} & Truncated SVD ($k=10$) & \texttt{37} & \texttt{0.82} & \texttt{30.19} & \texttt{2756.9} & \texttt{7.71e-8} \\
+        \texttt{12} & Truncated SVD ($k=30$) & \texttt{39} & \texttt{1.12} & \texttt{43.53} & \texttt{2880.0} & \texttt{7.16e-8} \\
+        \texttt{7}  & Randomized SVD ($k=3, q=2$) & \texttt{36} & \texttt{0.80} & \texttt{28.64} & \texttt{648.4} & \texttt{7.12e-8} \\
+        \texttt{1}  & Randomized SVD ($k=10, q=2$) & \texttt{43} & \texttt{0.60} & \texttt{25.75} & \texttt{650.5} & \texttt{7.61e-8} \\
+        \texttt{6}  & Randomized SVD ($k=30, q=2$) & \texttt{43} & \texttt{0.70} & \texttt{29.93} & \texttt{656.3} & \texttt{6.83e-8} \\
+        \texttt{19} & Randomized SVD ($k=10, q=0$) & \texttt{36} & \texttt{0.79} & \texttt{28.32} & \texttt{650.4} & \texttt{9,33e-8} \\
+        \texttt{8}  & Randomized SVD ($k=10, q=5$) & \texttt{37} & \texttt{0.98} & \texttt{36.42} & \texttt{650.4} & \texttt{7.72e-8} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+Because computing the Singular Value Decomposition (SVD) at every IALM iteration dominates execution time, we benchmarked three SVD backends across target ranks $k \in \{3, 10, 30\}$ and power iteration settings ($n_{\text{iter}} \in \{0, 2, 5\}$): exact economic SVD (\texttt{test5}), Truncated SVD via SciPy \texttt{svds} (\texttt{test11}--\texttt{test13}), and Randomized SVD (\texttt{test1}, \texttt{test6}--\texttt{test8}, \texttt{test19}). Table 1 summarizes runtime per iteration, total wall-clock runtime, peak traced memory (\texttt{tracemalloc}), iterations to convergence, and relative reconstruction error $\|M - L - S\|_F / \|M\|_F$. \\
+
+
+As shown in Table 1 and Figure 2, full SVD (\texttt{test5}) serves as the exact numerical reference but incurs substantial per-iteration overhead because all $\min(d, n) = 200$ singular triplets are computed even when singular values fall below the shrinkage threshold $1/\mu_k$. Truncated SVD (\texttt{test11}) reduces unnecessary spectral computation, while Randomized SVD (\texttt{test1}, $k=10, q=2$) achieves the strongest runtime acceleration by projecting $M$ onto a low-dimensional random subspace prior to QR orthogonalization. Tight rank truncation ($k=3$, \texttt{test7}) maximizes speed but risks under-fitting subtle background variations when the true background rank exceeds $k$, whereas $k=10$ with $q=2$ power iterations closely matches exact SVD reconstruction accuracy at a fraction of the computational cost. Additionally, tuning penalty growth ($\rho = 2.0$ in \texttt{test9} and \texttt{test20}) further reduces outer IALM iteration counts while preserving convergence stability.
+
+
+
+
+
+\section{Limitations and Conclusion}
+
+Due to the time constraints, we were only able to experiment with security camera footage. Thus we have only explored stationary videos that are in black-and-white. Because of the simplicity of our data set, our results are more optimistic than those of separating colorful videos with moving cameras.  \\
+There are 3 other issues with present within all of tests: \\
+1. For most of the video, a person in a black jacket stood in the center, causing the PCA algorithm to recognize a black blob in the center as part of the background instead of as a moving person. Thus, any object that remained motionless throughout the video we run RPCA on would be recorded in the low-rank background.\\
+2. Moving objects cast dynamic shadows onto floors and walls that move synchronously with the subject. Since shadows alter pixel intensities locally and transiently, RPCA classifies cast shadows as sparse foreground anomalies in S rather than background illumination variations. \\
+3. Our algorithm runs on a batch mode of a pre-collected matrix, requiring all of the frames to be in memory before decomposition begins. This introduces latency unsuitable for real-time streaming pipelines
+and causes memory usage to scale linearly with video duration. \\ \\ \\
+In this work, we implemented and benchmarked IALM-RPCA for video background subtraction, demonstrating that convex nuclear-norm and $\ell_1$-norm decomposition substantially outperforms temporal mean and classical PCA baselines in suppressing background ghosting. Our SVD acceleration study shows that randomized SVD with moderate rank truncation ($k=10$) and power iterations ($q=2$) delivers substantial CPU speedups and reduced memory overhead while closely tracking exact SVD reconstruction accuracy, and our sensitivity sweep confirms that $\lambda = 1/\sqrt{\max(d,n)}$ provides the optimal trade-off between background leakage and foreground over-shrinkage. \\
+
+Future extensions can address our observed limitations along two concrete directions: \\
+ Replacing batch SVD with incremental subspace update algorithms would allow $L$ to adapt frame-by-frame with constant memory footprint, enabling real-time video processing and faster recovery after sudden lighting shifts. \\
+
+Extending the grayscale matrix formulation to a third-order tensor $\mathcal{M} \in \mathbf{R}^{H \times W \times 3 \times n}$ could preserve chromaticity cues across RGB channels, helping disambiguate luminance-only cast shadows from true foreground objects.
+
+\section{Contribution Statement and AI Usage Note}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
