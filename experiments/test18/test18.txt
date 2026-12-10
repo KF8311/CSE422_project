@@ -1,0 +1,2 @@
+2026-12-10 01:41:35,431 | INFO | Starting test18 with kwargs={'mu0': np.float32(0.00017883806), 'random_state': 42}
+2026-12-10 01:42:22,172 | INFO | Finished in 27.142s; iterations_run=45; converged=True; peak_mem_mb=650.52; rel_recon_err=9.486511e-08; A_rank=10; E_nonzero_ratio=0.999346; foreground_active_ratio=0.019004; video=experiments\test18\test18.mp4

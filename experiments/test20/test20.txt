@@ -1,0 +1,2 @@
+2026-12-10 01:43:47,971 | INFO | Starting test20 with kwargs={'svd_method': 'truncated', 'n_components': 10, 'rho': 2.0, 'mu_max': 10000.0, 'random_state': 42}
+2026-12-10 01:44:24,458 | INFO | Finished in 16.758s; iterations_run=22; converged=True; peak_mem_mb=1878.05; rel_recon_err=8.387637e-08; A_rank=10; E_nonzero_ratio=0.998974; foreground_active_ratio=0.019160; video=experiments\test20\test20.mp4

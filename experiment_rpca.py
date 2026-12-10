@@ -103,18 +103,78 @@ def test10(D: np.ndarray) -> dict:
     test_kwargs = {"rho": 1.1, "max_iter": 1000, "random_state": 42}
     return run_test(D, "test10", test_kwargs)
 
+def test11(D: np.ndarray) -> dict:
+    """Truncated SVD (SciPy svds) with default rank (n_components=10)."""
+    test_kwargs = {"svd_method": "truncated", "n_components": 10, "random_state": 42}
+    return run_test(D, "test11", test_kwargs)
+
+
+def test12(D: np.ndarray) -> dict:
+    """Truncated SVD (SciPy svds) with higher rank (n_components=30)."""
+    test_kwargs = {"svd_method": "truncated", "n_components": 30, "random_state": 42}
+    return run_test(D, "test12", test_kwargs)
+
+
+def test13(D: np.ndarray) -> dict:
+    """Truncated SVD (SciPy svds) with tight rank (n_components=3)."""
+    test_kwargs = {"svd_method": "truncated", "n_components": 3, "random_state": 42}
+    return run_test(D, "test13", test_kwargs)
+
+
+def test14(D: np.ndarray) -> dict:
+    """Low mu_max cap (mu_max=10.0) to test early penalty ceiling saturation."""
+    test_kwargs = {"mu_max": 10.0, "random_state": 42}
+    return run_test(D, "test14", test_kwargs)
+
+
+def test15(D: np.ndarray) -> dict:
+    """Moderate mu_max cap (mu_max=100.0) to test damped late-stage penalty growth."""
+    test_kwargs = {"mu_max": 100.0, "random_state": 42}
+    return run_test(D, "test15", test_kwargs)
+
+
+def test16(D: np.ndarray) -> dict:
+    """Very high mu_max cap (mu_max=1e12) with fast rho=2.0 to check numerical stability."""
+    test_kwargs = {"mu_max": 1e12, "rho": 2.0, "random_state": 42}
+    return run_test(D, "test16", test_kwargs)
+
+
+def test17(D: np.ndarray) -> dict:
+    """Larger initial penalty mu0 (5x default heuristic) to start with heavier constraint enforcement."""
+    default_mu0 = 1.25 / (np.linalg.norm(D, ord=2) + 1e-12)
+    test_kwargs = {"mu0": 5.0 * default_mu0, "random_state": 42}
+    return run_test(D, "test17", test_kwargs)
+
+
+def test18(D: np.ndarray) -> dict:
+    """Smaller initial penalty mu0 (0.2x default heuristic) to let A and E separate gently early on."""
+    default_mu0 = 1.25 / (np.linalg.norm(D, ord=2) + 1e-12)
+    test_kwargs = {"mu0": 0.2 * default_mu0, "random_state": 42}
+    return run_test(D, "test18", test_kwargs)
+
+
+def test19(D: np.ndarray) -> dict:
+    """Low n_iter_svd=0 (single-pass randomized projection without power iterations)."""
+    test_kwargs = {"use_randomized_svd": True, "n_iter_svd": 0, "random_state": 42}
+    return run_test(D, "test19", test_kwargs)
+
+
+def test20(D: np.ndarray) -> dict:
+    """Truncated SVD + fast rho=2.0 + mu_max=1e4 (combined speed/accuracy configuration)."""
+    test_kwargs = {
+        "svd_method": "truncated",
+        "n_components": 10,
+        "rho": 2.0,
+        "mu_max": 1e4,
+        "random_state": 42,
+    }
+    return run_test(D, "test20", test_kwargs)
 
 TESTS = {
-    "test1": test1,
-    "test2": test2,
-    "test3": test3,
-    "test4": test4,
-    "test5": test5,
-    "test6": test6,
-    "test7": test7,
-    "test8": test8,
-    "test9": test9,
-    "test10": test10
+    "test1": test1, "test2": test2, "test3": test3, "test4": test4, "test5": test5,
+    "test6": test6, "test7": test7, "test8": test8, "test9": test9, "test10": test10,
+    "test11": test11, "test12": test12, "test13": test13, "test14": test14, "test15": test15,
+    "test16": test16, "test17": test17, "test18": test18, "test19": test19, "test20": test20,
 }
 
 def make_logger(test_name: str, output_path: Path) -> logging.Logger:

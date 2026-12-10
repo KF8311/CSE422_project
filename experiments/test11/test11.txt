@@ -1,0 +1,2 @@
+2026-12-10 01:21:23,644 | INFO | Starting test11 with kwargs={'svd_method': 'truncated', 'n_components': 10, 'random_state': 42}
+2026-12-10 01:22:16,656 | INFO | Finished in 29.736s; iterations_run=37; converged=True; peak_mem_mb=2756.97; rel_recon_err=7.706903e-08; A_rank=10; E_nonzero_ratio=0.997692; foreground_active_ratio=0.018984; video=experiments\test11\test11.mp4

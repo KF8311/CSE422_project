@@ -1,7 +1,7 @@
 import numpy as np
 from tqdm import tqdm
 from sklearn.utils.extmath import randomized_svd
-
+from scipy.sparse.linalg import svds
 
 def soft_threshold(X, eps):
     """Element-wise soft-thresholding operator S_eps[X]."""
@@ -24,6 +24,7 @@ def ialm_rpca(
     tol=1e-7,
     max_iter=500,
     use_randomized_svd=True,
+    svd_method=None,  # "randomized", "truncated", or "full"
     n_components=10,
     n_iter_svd=2,
     random_state=None,
@@ -76,16 +77,26 @@ def ialm_rpca(
             progress.set_postfix(stage="SVD", refresh=True)
             svd_input = D - E + inv_mu * Y
 
-            if use_randomized_svd:
-                k_rank = min(n_components, min(m, n) - 1) if min(m, n) > 1 else 1
+            method = svd_method or ("randomized" if use_randomized_svd else "full")
+            k_rank = min(n_components, min(m, n) - 1) if min(m, n) > 1 else 1
+
+            if method == "randomized":
                 U, S, Vt = randomized_svd(
                     svd_input,
                     n_components=k_rank,
                     n_iter=n_iter_svd,
                     random_state=random_state,
                 )
-            else:
+            elif method == "truncated":
+                # Deterministic Lanczos-based truncated SVD (SciPy ARPACK)
+                U, S, Vt = svds(svd_input, k=k_rank, random_state=random_state)
+                # svds returns singular values in ascending order; sort descending
+                idx = np.argsort(S)[::-1]
+                U, S, Vt = U[:, idx], S[idx], Vt[idx, :]
+            elif method == "full":
                 U, S, Vt = np.linalg.svd(svd_input, full_matrices=False)
+            else:
+                raise ValueError(f"Unknown svd_method: {method}")
 
             s_thresh = np.maximum(S - inv_mu, 0.0)
             A_next = (U * s_thresh) @ Vt
