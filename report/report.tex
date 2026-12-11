@@ -91,18 +91,21 @@ In this project, we evaluate our methods on the \texttt{PETS09-S2L1} sequence fr
 
 All tests are run on an ARM-based machine with a Snapdragon(R) X 12-core X1E80100 CPU, 32 GB RAM, Windows 11 OS, and Python 3.13.7. Python packages used include NumPy, OpenCV, matplotlib, ipython, and scikit-learn. tqdm package is also used to visualize progress bars for long computations. The code structure is organized into a function script implementing the original ALM algorithm, and allowing hyperparameter sweeps for $\lambda$, $\mu_0$, $\rho$, and $\mu_{\max}$, as well as a main script to load video frames, run the decomposition, and visualize results. Tests are modularized to allow easy swapping of parameters. 
 
-3 Baseline methods are implemented, the temporal mean/median method, the classical PCA method, and the robust PCA method implemented in ALM. Firstly, temporal mean/median method is implemented by computing the mean or median of each pixel across all frames, such that all pixels have equal weight. Secondly, classical PCA method is implemented by comuting the SVd of the data matrix $M$, and reconsrtruct the lower rank matrix $L$ with keeping the top $k$ singular values and vectors. Finally, robust PCA method is implemented by solving the PCP problem using the IALM algorithm, with the option to use full SVD, truncated SVD, or randomized SVD for the low-rank updates. Primarily, the project focuses on the robust PCA method.
+3 Baseline methods are implemented, the temporal mean/median method, the classical PCA method, and the robust PCA method implemented in ALM. Firstly, temporal mean/median method is implemented by computing the mean or median of each pixel across all frames, such that all pixels have equal weight. Secondly, classical PCA method is implemented by computing the svd of the data matrix $M$, and reconstruct the lower rank matrix $L$ with keeping the top $k$ singular values and vectors. Finally, robust PCA method is implemented by solving the PCP problem using the IALM algorithm, with the option to use full SVD, truncated SVD, or randomized SVD for the low-rank updates. Primarily, the project focuses on the robust PCA method as it achieved the lowest Relative Error.
 
-During the experiments, the prarmeters like iterations, regulation parameter $\lambda$, tolerance for convergence, randomized SVD, and target rank $k$ and power iteration count $q$ is changed as well.
+During the experiments, the parameters like iterations, regulation parameter $\lambda$, tolerance for convergence, randomized SVD, and target rank $k$ and power iteration count $q$ is changed as well.
 \begin{table}[!htbp]
     \centering
-    \caption{Runtime, memory, and reconstruction statistics for tests 1--20 on $M \in \mathbf{R}^{38400 \times 200}$. Tests are listed in numeric order.}
+    \caption{Runtime, memory, and reconstruction statistics for mean, median, classic PCA, and robust PCA tests 1--20 on $M \in \mathbf{R}^{38400 \times 200}$. Tests are listed in numeric order.}
     \label{tab:svd_benchmark}
     \scriptsize
     \begin{tabular}{l l r r r r l}
         \hline
         \textbf{Test} & \textbf{SVD Method \& Config} & \textbf{Iters} & \textbf{Time/Iter (s)} & \textbf{Total (s)} & \textbf{Mem (MB)} & \textbf{Rel. Error} \\
         \hline
+        \texttt{Mean}  &       &   &  & 0.04  & 58.74  & $1.14\times10^{-1}$ \\
+        \texttt{Median}  &      &   &  & 0.12  & 58.74  & $1.21\times10^{-1}$ \\
+        \texttt{Classic PCA}  &       &   & & 23.58 &  265.58  & $9.70\times10^{-2}$ \\
         \texttt{1}  & Randomized ($k=10,q=2$)       & 43  & 0.60 & 25.75  & 650.5  & $7.61\times10^{-8}$ \\
         \texttt{2}  & Randomized ($\lambda=0.5\lambda_0$) & 35  & 0.60 & 21.13  & 650.4  & $4.95\times10^{-8}$ \\
         \texttt{3}  & Randomized ($\lambda=2\lambda_0$)   & 41  & 0.60 & 24.66  & 650.4  & $8.11\times10^{-8}$ \\
@@ -128,29 +131,35 @@ During the experiments, the prarmeters like iterations, regulation parameter $\l
     \vspace{1mm}
     \parbox{\linewidth}{\scriptsize $^\dagger$ Tests 14 and 15 reached the 500-iteration limit without convergence.}
 \end{table}
-Table~\ref{tab:svd_benchmark} reports the runtime, iteration count, peak traced memory, and relative reconstruction error from the log for each of the 20 test configurations in numeric order. Tests 14 and 15 reached their iteration limit without converging; all other runs converged. \\
 
 \section{Results and Parameter Sensitivity Analysis}
 
 \begin{figure}
     \centering
     \includegraphics[width=1\linewidth]{img/temporal mean.png}
-    \caption{Temporal Mean}
+    \caption{Temporal Mean, Absolute Residual is not that good}
 
                 \label{fig:temporal-mean}
 \end{figure}
 
 \begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{img/median.png}
+    \caption{Temporal Median, similar to temporal mean}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}
         \centering
         \includegraphics[width=1\linewidth]{img/classic pca.png}
-        \caption{PCA}
+        \caption{PCA, Estimated background showed many residuals}
         \label{fig:classical-pca}
     \end{figure}
 
 \begin{figure}
             \centering
             \includegraphics[width=1\linewidth]{img/test1.png}
-            \caption{RPCA}
+            \caption{RPCA, best at separating background and foreground}
             \label{fig:rpca}
         \end{figure}
 
