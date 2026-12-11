@@ -177,6 +177,25 @@ Because computing the Singular Value Decomposition (SVD) at every IALM iteration
 
 As shown in Table 1 and Figure 2, full SVD (\texttt{test5}) serves as the exact numerical reference but incurs substantial per-iteration overhead because all $\min(d, n) = 200$ singular triplets are computed even when singular values fall below the shrinkage threshold $1/\mu_k$. Truncated SVD (\texttt{test11}) reduces unnecessary spectral computation, while Randomized SVD (\texttt{test1}, $k=10, q=2$) achieves the strongest runtime acceleration by projecting $M$ onto a low-dimensional random subspace prior to QR orthogonalization. Tight rank truncation ($k=3$, \texttt{test7}) maximizes speed but risks under-fitting subtle background variations when the true background rank exceeds $k$, whereas $k=10$ with $q=2$ power iterations closely matches exact SVD reconstruction accuracy at a fraction of the computational cost. Additionally, tuning penalty growth ($\rho = 2.0$ in \texttt{test9} and \texttt{test20}) further reduces outer IALM iteration counts while preserving convergence stability.
 
+\begin{table}[!htbp]
+    \centering
+    \caption{Runtime, memory, and relative reconstruction residual for the baseline methods.}
+    \label{tab:baseline_benchmark}
+    \small
+    \begin{tabular}{l r r r r}
+        \hline
+        \textbf{Method} & \textbf{Rank} & \textbf{Runtime (s)} & \textbf{Peak memory (MB)} & \textbf{Relative residual} \\
+        \hline
+        Temporal mean   & -- & 0.041 & 58.74  & $1.1445\times10^{-1}$ \\
+        Temporal median & -- & 0.116 & 58.74  & $1.2133\times10^{-1}$ \\
+        Classical $L_2$ PCA & 5 & 23.567 & 265.68 & $9.6956\times10^{-2}$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Table 2 summarizes the baseline runs on the same input matrix, with $38400$ pixels per frame and $200$ frames. Classical $L_2$ PCA used rank $k=5$. The relative residual is the reconstruction residual reported by each run; it measures data fit and should not by itself be interpreted as foreground segmentation quality.
+
+Comparing to Robust PCA, temporal mean and median methods are extremely fast and memory-efficient, because they operate as a single pass, running through the frames once. However, because they summarize each pixel independently across time without an explicit sparse foreground model, moving pedestrians can still smear into the background estimate or leave incomplete foreground masks when motion is frequent or subjects pause. On the contary, classical PCA captures a global subspace projection across all frames, but the low-rank background estimate is still contamined by the moving objects, as it lacks a sparse forground matrix S. Despite the higher computation cost, Robust PCA with IALM and low-rank SVD acceleration produces the cleanest separation of static background and moving foreground, as shown in Figure 1--3. By keeping a sparse foreground matrix $S$, the sparse foreground matrix clearly captures the moving objects, making it a better choice for background subtraction in videos with complex scenes and moving objects.
 
 
 \section{Limitations and Conclusion}
